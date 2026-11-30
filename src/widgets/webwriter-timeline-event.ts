@@ -12,14 +12,17 @@ import { TimelineDate, timelineDateConverter } from "../model/timeline-date";
 import { adoptDetailsMediaStyles } from "../components/details-media-styles";
 
 /**
- * A single event in a `webwriter-timeline` component. Should not be used independently.
- * Contains exactly one `h2[slot="title"]` and flow content in the default slot.
+ * One dated event, only as a direct child of `<webwriter-timeline>`. Children: first exactly one `<h2 slot="title">`,
+ * then at least one flow element with the details (an empty `<p></p>` when there are none). The date or range is
+ * shown above the title in the reader's language. An event without a valid `date` or a non-empty title is hidden
+ * from readers and left out of the quiz.
  *
- * @slot title - Exactly one h2 containing the event title.
- * @slot - Authored flow content describing the event.
+ * @slot title - Exactly one `<h2 slot="title">` with the event title: inline content, shown in bold and used as the quiz card, so it should not give the date away.
+ * @slot - The details: flow content such as paragraphs, lists, images or iframes, which shrink to the event's width. Shown in the timeline panel only, never in the quiz.
  * @part marker - The dot on the timeline line.
  * @part edge - The selectable left edge in edit mode.
  * @part reorder-hint - Guidance to change the date to reorder the event.
+ * @fires date-changed - When an author changes the start date in the date field; the timeline then moves the event to its chronological place.
  */
 @customElement("webwriter-timeline-event")
 export class WebwriterTimelineEvent extends LitElementWw {
@@ -255,17 +258,18 @@ export class WebwriterTimelineEvent extends LitElementWw {
     readonly selectionStates = this.attachInternals().states;
 
     /**
-     * The (start) date of the event.
-     * Must be formatted as an ISO 8601 date as "YYYY", "YYYY-MM", or "YYYY-MM-DD".
-     * Any year BCE must be represented with a negative year number, with year 0 representing 1 BCE, -1 representing 2 BCE, and so on.
+     * Start date (required): ISO 8601 `YYYY`, `YYYY-MM` or `YYYY-MM-DD` with at least four year digits (`0476`, not
+     * `476`) and two-digit months and days (`1969-7-20` is read as the year 1969 alone), shown at the precision written
+     * in the timeline and on the quiz slot. Years BCE are astronomical, n BCE is
+     * `-(n-1)`, and are shown with an era: `0000` is 1 BC, `-0043-03-15` is 15 March 44 BC. An impossible date such as
+     * `1969-02-30` counts as no date. The widget obfuscates the value as `$…` on load.
      */
     @property({ type: TimelineDate, attribute: true, reflect: true, converter: timelineDateConverter })
     accessor date: TimelineDate | null = null;
 
     /**
-     * The end date of the event, should be after the start date.
-     * Must be formatted as an ISO 8601 date as "YYYY", "YYYY-MM", or "YYYY-MM-DD".
-     * Any year BCE must be represented with a negative year number, with year 0 representing 1 BCE, -1 representing 2 BCE, and so on.
+     * Optional end date of an event that spans a period, in the format of `date` and not before it (not checked),
+     * such as `date="1914-07-28" enddate="1918-11-11"`. The timeline and the quiz slot show the range.
      */
     @property({ type: TimelineDate, attribute: true, reflect: true, converter: timelineDateConverter })
     accessor endDate: TimelineDate | null = null;
@@ -354,6 +358,7 @@ export class WebwriterTimelineEvent extends LitElementWw {
         dot.addEventListener("animationend", removePulse);
     }
 
+    /** `true` when the event has no valid date or no single non-empty title; readers do not see such an event. */
     get isIncomplete() {
         return this.titleEmpty || !this.date;
     }

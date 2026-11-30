@@ -8,7 +8,7 @@
       "declarations": [
         {
           "kind": "class",
-          "description": "The details of a `webwriter-timeline-event` component. Should not be used independently.\nAs children, it can contain any HTML content representing the details of the event.",
+          "description": "Former wrapper of an event's details inside `webwriter-timeline-event`, with flow content. WebWriter migrates documents\nthat use it when it opens them: the children move into the event (into a `div` when the wrapper had attributes).",
           "name": "WebwriterTimelineEventDetails",
           "members": [
             {
@@ -20,64 +20,13 @@
               "name": "msg",
               "privacy": "protected",
               "readonly": true
-            },
-            {
-              "kind": "field",
-              "name": "#permissions",
-              "privacy": "private",
-              "readonly": true,
-              "default": "new Permissions(this)"
-            },
-            {
-              "kind": "field",
-              "name": "isEmpty",
-              "type": {
-                "text": "boolean"
-              },
-              "privacy": "private",
-              "default": "false"
-            },
-            {
-              "kind": "field",
-              "name": "observedElement",
-              "type": {
-                "text": "HTMLElement | null"
-              },
-              "privacy": "private",
-              "default": "null"
-            },
-            {
-              "kind": "field",
-              "name": "mutationObserver",
-              "privacy": "private",
-              "default": "new MutationObserver(() => { const observedElement = this.observedElement; if (!observedElement) return; let empty = observedElement.childNodes.length === 0; // If the only child is a trailing break, consider it empty if (observedElement.children.length === 1) { const child = observedElement.children[0]; empty = child.tagName === \"BR\" && child.classList.contains(\"ProseMirror-trailingBreak\"); } this.isEmpty = empty; })"
-            },
-            {
-              "kind": "field",
-              "name": "releaseMediaStyles",
-              "type": {
-                "text": "() => void | undefined"
-              },
-              "privacy": "private"
-            },
-            {
-              "kind": "method",
-              "name": "handleSlotChange",
-              "privacy": "private",
-              "parameters": [
-                {
-                  "name": "event",
-                  "type": {
-                    "text": "Event"
-                  }
-                }
-              ]
             }
           ],
           "superclass": {
             "name": "LitElementWw",
             "package": "@webwriter/lit"
           },
+          "deprecated": "Put the detail content (paragraphs, lists, images) directly into `<webwriter-timeline-event>` after its title.",
           "tagName": "webwriter-timeline-event-details",
           "customElement": true
         }
@@ -107,7 +56,7 @@
       "declarations": [
         {
           "kind": "class",
-          "description": "The title of a `webwriter-timeline-event` element. Should not be used independently.\nAs children, it can contain any inline \"text\" content (e.g., text nodes, `<strong>`, `<em>`, etc.).",
+          "description": "Former wrapper of an event title inside `webwriter-timeline-event`, with inline content. WebWriter migrates documents\nthat use it to `<h2 slot=\"title\">` when it opens them.",
           "name": "WebwriterTimelineEventTitle",
           "members": [
             {
@@ -119,34 +68,13 @@
               "name": "msg",
               "privacy": "protected",
               "readonly": true
-            },
-            {
-              "kind": "field",
-              "name": "showPlaceholder",
-              "type": {
-                "text": "boolean"
-              },
-              "privacy": "private",
-              "default": "true"
-            },
-            {
-              "kind": "method",
-              "name": "handleSlotChange",
-              "privacy": "private",
-              "parameters": [
-                {
-                  "name": "event",
-                  "type": {
-                    "text": "Event"
-                  }
-                }
-              ]
             }
           ],
           "superclass": {
             "name": "LitElementWw",
             "package": "@webwriter/lit"
           },
+          "deprecated": "Write the title as `<h2 slot=\"title\">` directly inside `<webwriter-timeline-event>`.",
           "tagName": "webwriter-timeline-event-title",
           "customElement": true
         }
@@ -176,7 +104,7 @@
       "declarations": [
         {
           "kind": "class",
-          "description": "A single event in a `webwriter-timeline` component. Should not be used independently.\nContains exactly one `h2[slot=\"title\"]` and flow content in the default slot.",
+          "description": "One dated event, only as a direct child of `<webwriter-timeline>`. Children: first exactly one `<h2 slot=\"title\">`,\nthen at least one flow element with the details (an empty `<p></p>` when there are none). The date or range is\nshown above the title in the reader's language. An event without a valid `date` or a non-empty title is hidden\nfrom readers and left out of the quiz.",
           "name": "WebwriterTimelineEvent",
           "cssParts": [
             {
@@ -194,11 +122,11 @@
           ],
           "slots": [
             {
-              "description": "Exactly one h2 containing the event title.",
+              "description": "Exactly one `<h2 slot=\"title\">` with the event title: inline content, shown in bold and used as the quiz card, so it should not give the date away.",
               "name": "title"
             },
             {
-              "description": "Authored flow content describing the event.",
+              "description": "The details: flow content such as paragraphs, lists, images or iframes, which shrink to the event's width. Shown in the timeline panel only, never in the quiz.",
               "name": ""
             }
           ],
@@ -215,13 +143,6 @@
             },
             {
               "kind": "field",
-              "name": "#permissions",
-              "privacy": "private",
-              "readonly": true,
-              "default": "new Permissions(this)"
-            },
-            {
-              "kind": "field",
               "name": "selectionStates",
               "readonly": true,
               "description": "Native selection states maintained by WebWriter, separate from authored HTML."
@@ -233,7 +154,7 @@
                 "text": "TimelineDate | null"
               },
               "default": "null",
-              "description": "The (start) date of the event.\nMust be formatted as an ISO 8601 date as \"YYYY\", \"YYYY-MM\", or \"YYYY-MM-DD\".\nAny year BCE must be represented with a negative year number, with year 0 representing 1 BCE, -1 representing 2 BCE, and so on.",
+              "description": "Start date (required): ISO 8601 `YYYY`, `YYYY-MM` or `YYYY-MM-DD` with at least four year digits (`0476`, not\n`476`) and two-digit months and days (`1969-7-20` is read as the year 1969 alone), shown at the precision written\nin the timeline and on the quiz slot. Years BCE are astronomical, n BCE is\n`-(n-1)`, and are shown with an era: `0000` is 1 BC, `-0043-03-15` is 15 March 44 BC. An impossible date such as\n`1969-02-30` counts as no date. The widget obfuscates the value as `$…` on load.",
               "attribute": "date",
               "reflects": true
             },
@@ -244,65 +165,9 @@
                 "text": "TimelineDate | null"
               },
               "default": "null",
-              "description": "The end date of the event, should be after the start date.\nMust be formatted as an ISO 8601 date as \"YYYY\", \"YYYY-MM\", or \"YYYY-MM-DD\".\nAny year BCE must be represented with a negative year number, with year 0 representing 1 BCE, -1 representing 2 BCE, and so on.",
-              "attribute": "endDate",
+              "description": "Optional end date of an event that spans a period, in the format of `date` and not before it (not checked),\nsuch as `date=\"1914-07-28\" enddate=\"1918-11-11\"`. The timeline and the quiz slot show the range.",
+              "attribute": "enddate",
               "reflects": true
-            },
-            {
-              "kind": "field",
-              "name": "dotElement",
-              "privacy": "private"
-            },
-            {
-              "kind": "field",
-              "name": "titleEmpty",
-              "type": {
-                "text": "boolean"
-              },
-              "privacy": "private",
-              "default": "true"
-            },
-            {
-              "kind": "field",
-              "name": "selectionWithin",
-              "type": {
-                "text": "boolean"
-              },
-              "privacy": "private",
-              "default": "false"
-            },
-            {
-              "kind": "field",
-              "name": "titleMutationObserver",
-              "privacy": "private",
-              "default": "new MutationObserver(() => this.checkIfTitleIsEmpty())"
-            },
-            {
-              "kind": "field",
-              "name": "releaseMediaStyles",
-              "type": {
-                "text": "() => void | undefined"
-              },
-              "privacy": "private"
-            },
-            {
-              "kind": "field",
-              "name": "selectionDocument",
-              "type": {
-                "text": "Document | undefined"
-              },
-              "privacy": "private"
-            },
-            {
-              "kind": "field",
-              "name": "updateSelectionWithin",
-              "privacy": "private",
-              "readonly": true
-            },
-            {
-              "kind": "method",
-              "name": "checkIfTitleIsEmpty",
-              "privacy": "private"
             },
             {
               "kind": "method",
@@ -320,6 +185,7 @@
             {
               "kind": "field",
               "name": "isIncomplete",
+              "description": "`true` when the event has no valid date or no single non-empty title; readers do not see such an event.",
               "readonly": true
             }
           ],
@@ -328,7 +194,8 @@
               "name": "date-changed",
               "type": {
                 "text": "CustomEvent"
-              }
+              },
+              "description": "When an author changes the start date in the date field; the timeline then moves the event to its chronological place."
             }
           ],
           "attributes": [
@@ -338,16 +205,16 @@
                 "text": "TimelineDate | null"
               },
               "default": "null",
-              "description": "The (start) date of the event.\nMust be formatted as an ISO 8601 date as \"YYYY\", \"YYYY-MM\", or \"YYYY-MM-DD\".\nAny year BCE must be represented with a negative year number, with year 0 representing 1 BCE, -1 representing 2 BCE, and so on.",
+              "description": "Start date (required): ISO 8601 `YYYY`, `YYYY-MM` or `YYYY-MM-DD` with at least four year digits (`0476`, not\n`476`) and two-digit months and days (`1969-7-20` is read as the year 1969 alone), shown at the precision written\nin the timeline and on the quiz slot. Years BCE are astronomical, n BCE is\n`-(n-1)`, and are shown with an era: `0000` is 1 BC, `-0043-03-15` is 15 March 44 BC. An impossible date such as\n`1969-02-30` counts as no date. The widget obfuscates the value as `$…` on load.",
               "fieldName": "date"
             },
             {
-              "name": "endDate",
+              "name": "enddate",
               "type": {
                 "text": "TimelineDate | null"
               },
               "default": "null",
-              "description": "The end date of the event, should be after the start date.\nMust be formatted as an ISO 8601 date as \"YYYY\", \"YYYY-MM\", or \"YYYY-MM-DD\".\nAny year BCE must be represented with a negative year number, with year 0 representing 1 BCE, -1 representing 2 BCE, and so on.",
+              "description": "Optional end date of an event that spans a period, in the format of `date` and not before it (not checked),\nsuch as `date=\"1914-07-28\" enddate=\"1918-11-11\"`. The timeline and the quiz slot show the range.",
               "fieldName": "endDate"
             }
           ],
@@ -384,8 +251,26 @@
       "declarations": [
         {
           "kind": "class",
-          "description": "Displays a timeline with events and a quiz based on those events.\n\nAs children, it should only contain `<webwriter-timeline-event>` elements in order\nto function properly. Any other children may lead to unexpected behavior.",
+          "description": "A vertical timeline of dated events with a quiz in which readers drag each event title onto its date. Use it when\nthe order and dates of events matter: history, biographies, the development of an idea.\nChildren: only `<webwriter-timeline-event>` elements, in chronological order; the timeline and the quiz show them\nin document order and do not sort them. Every complete event takes part in the quiz: a slot showing its date or range,\nin document order, and a card with its title, in random order; its details stay out. Readers submit to see which\ncards are right, then may try again.",
           "name": "WebwriterTimeline",
+          "cssProperties": [
+            {
+              "description": "Text color.",
+              "name": "--ww-text-color"
+            },
+            {
+              "description": "Font family.",
+              "name": "--ww-font-family"
+            },
+            {
+              "description": "Color of the line, the event dots, the tab track and the quiz result ring.",
+              "name": "--ww-theme-accent-1"
+            },
+            {
+              "description": "Pulse color of an event dot after the event moved because its date changed.",
+              "name": "--ww-theme-accent-2"
+            }
+          ],
           "cssParts": [
             {
               "description": "The vertical line of the timeline (also in the quiz panel).",
@@ -396,7 +281,7 @@
               "name": "marker"
             },
             {
-              "description": "A draggable event card in the quiz panel. Media rules for authored images and videos in the details are adopted as one page-level stylesheet into the root that holds the element (counted per root, removed on disconnect); roots without `adoptedStyleSheets` skip it. Conversions: an `ol`, `ul`, `dl` or a series of `details` elements becomes a timeline, and the timeline can become `details` elements. A list item, a `dt` or a `summary` starts with the date or date range (ISO 8601 such as `1815-12-10`, or `10.12.1815`; a `time` element with `datetime` also works), then the title; what follows the title is the detail text. Dates with a year below 1000 need the ISO form with four digits, such as `0476`. The timeline reads and writes CSV (`.csv`, `text/csv`) with the columns `date`, `end_date`, `title` and `details` (UTF-8, comma or semicolon separated on import). A file import replaces all events. CSV keeps plain text only: the formatting, links and images in the details are dropped, and each paragraph of the details becomes one line. Signals: `score` is the share of events the reader placed correctly in the quiz after submitting (a number from 0 to 1, 0 until then), and `complete` is `true` once the answers are submitted. A receiving widget connects with an effect attribute such as `value-from=\"#timeline-id[score]\"`. The timeline has no effects of its own. Theme: text uses `--ww-text-color` and `--ww-font-family`; the line, dots and highlights use `--ww-theme-accent-1` and `--ww-theme-accent-2`. Print: shows the active panel without tabs and controls. The quiz prints as a worksheet (event cards and empty date boxes).",
+              "description": "A draggable event card (an event title) in the quiz panel.",
               "name": "card"
             }
           ],
@@ -418,7 +303,7 @@
               },
               "static": true,
               "default": "{ ol: \"fromElement\", ul: \"fromElement\", dl: \"fromElement\", details: \"fromElement\", \".csv\": \"importCsv\", \"text/csv\": \"importCsv\", }",
-              "description": "DOM and file conversions. See the class description for the formats."
+              "description": "DOM and file conversions. The README describes the formats."
             },
             {
               "kind": "field",
@@ -441,66 +326,14 @@
             },
             {
               "kind": "field",
-              "name": "#permissions",
-              "privacy": "private",
-              "readonly": true,
-              "default": "new Permissions(this)",
-              "description": "Timeline has no author-granted permissions. The module supplies the edit mode and `data-ww-can=\"edit\"`."
-            },
-            {
-              "kind": "field",
               "name": "enabledPanels",
               "type": {
                 "text": "\"timeline\" | \"quiz\" | \"timeline+quiz\""
               },
               "default": "\"timeline+quiz\"",
-              "description": "Which panels are enabled for the reader:\n- \"timeline\": only the timeline panel\n- \"quiz\": only the quiz panel\n- \"timeline+quiz\": both panels with tabs",
+              "description": "Which panels readers see: `timeline+quiz` both as tabs (the default), `timeline` only the timeline, `quiz` only\nthe quiz (title cards and date slots; details stay hidden). Authors always see both while editing. With both, the\nTimeline tab comes first and is open at the start whatever the order in the value (`quiz+timeline` is the same);\nany other value shows only the timeline.",
               "attribute": "panels",
               "reflects": true
-            },
-            {
-              "kind": "field",
-              "name": "#score",
-              "privacy": "private",
-              "readonly": true
-            },
-            {
-              "kind": "field",
-              "name": "#complete",
-              "privacy": "private",
-              "readonly": true
-            },
-            {
-              "kind": "field",
-              "name": "signals",
-              "type": {
-                "text": "object"
-              },
-              "readonly": true,
-              "default": "{ score: computed(() => this.#score.get()), complete: computed(() => this.#complete.get()), }",
-              "description": "The quiz result for other widgets: `score` from 0 to 1 and `complete` once the answers are submitted."
-            },
-            {
-              "kind": "field",
-              "name": "eventsForQuiz",
-              "type": {
-                "text": "QuizEvent[]"
-              },
-              "privacy": "private",
-              "default": "[]"
-            },
-            {
-              "kind": "field",
-              "name": "eventsObserver",
-              "privacy": "private",
-              "default": "new MutationObserver((records) => { if ( records.some( ({ target }) => target === this || target.parentElement === this || (target instanceof Element ? target : target.parentElement)?.closest( 'h2[slot=\"title\"], webwriter-timeline-event-title', ), ) ) { this.updateEventsForQuiz(); } })"
-            },
-            {
-              "kind": "field",
-              "name": "panelsForReaders",
-              "privacy": "private",
-              "description": "The panels the author enabled in the `panels` attribute, e.g. \"timeline+quiz\". All of them if it is absent.",
-              "readonly": true
             },
             {
               "kind": "method",
@@ -514,11 +347,6 @@
                   }
                 }
               ]
-            },
-            {
-              "kind": "method",
-              "name": "updateEventsForQuiz",
-              "privacy": "private"
             },
             {
               "kind": "method",
@@ -553,88 +381,8 @@
             },
             {
               "kind": "method",
-              "name": "exportCsv"
-            },
-            {
-              "kind": "method",
-              "name": "quizStateChanged",
-              "privacy": "private",
-              "parameters": [
-                {
-                  "name": "event",
-                  "type": {
-                    "text": "CustomEvent<{ score: number; complete: boolean }>"
-                  }
-                }
-              ]
-            },
-            {
-              "kind": "method",
-              "name": "addEvent",
-              "privacy": "private",
-              "parameters": [
-                {
-                  "name": "event",
-                  "type": {
-                    "text": "CustomEvent"
-                  }
-                }
-              ]
-            },
-            {
-              "kind": "method",
-              "name": "dateChanged",
-              "privacy": "private",
-              "parameters": [
-                {
-                  "name": "event",
-                  "type": {
-                    "text": "Event"
-                  }
-                }
-              ]
-            },
-            {
-              "kind": "method",
-              "name": "initTabGroup",
-              "privacy": "private",
-              "parameters": [
-                {
-                  "name": "element",
-                  "optional": true,
-                  "type": {
-                    "text": "Element"
-                  }
-                }
-              ]
-            },
-            {
-              "kind": "method",
-              "name": "Quiz",
-              "privacy": "private"
-            },
-            {
-              "kind": "method",
-              "name": "Timeline",
-              "privacy": "private"
-            },
-            {
-              "kind": "method",
-              "name": "PanelIcon",
-              "privacy": "private",
-              "parameters": [
-                {
-                  "name": "panelName",
-                  "type": {
-                    "text": "string"
-                  }
-                }
-              ]
-            },
-            {
-              "kind": "method",
-              "name": "TabGroup",
-              "privacy": "private"
+              "name": "exportCsv",
+              "description": "The events as the file `timeline.csv` (columns `date`, `end_date`, `title`, `details`), or `null` when there are none."
             }
           ],
           "attributes": [
@@ -644,7 +392,7 @@
                 "text": "\"timeline\" | \"quiz\" | \"timeline+quiz\""
               },
               "default": "\"timeline+quiz\"",
-              "description": "Which panels are enabled for the reader:\n- \"timeline\": only the timeline panel\n- \"quiz\": only the quiz panel\n- \"timeline+quiz\": both panels with tabs",
+              "description": "Which panels readers see: `timeline+quiz` both as tabs (the default), `timeline` only the timeline, `quiz` only\nthe quiz (title cards and date slots; details stay hidden). Authors always see both while editing. With both, the\nTimeline tab comes first and is open at the start whatever the order in the value (`quiz+timeline` is the same);\nany other value shows only the timeline.",
               "fieldName": "enabledPanels"
             }
           ],
@@ -652,6 +400,18 @@
             "name": "LitElementWw",
             "package": "@webwriter/lit"
           },
+          "signals": [
+            {
+              "name": "score",
+              "shape": "number",
+              "description": "The share of events the reader placed on their own date, from 0 to 1, once the quiz answers are submitted;\n0 before that and after Try Again or Reset. Not stored in the document."
+            },
+            {
+              "name": "complete",
+              "shape": "boolean",
+              "description": "True once the reader has submitted the quiz answers; false before that and after Try Again or Reset. Not stored in the document."
+            }
+          ],
           "tagName": "webwriter-timeline",
           "customElement": true
         }
