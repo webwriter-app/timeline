@@ -1,6 +1,6 @@
 <!-- webwriter:metadata:start -->
-# Timeline (`@webwriter/timeline@3.1.3`)
-[License: MIT](LICENSE) · Version 3.1.3 · `npm install @webwriter/timeline`
+# Timeline (`@webwriter/timeline@3.2.0`)
+[License: MIT](LICENSE) · Version 3.2.0 · `npm install @webwriter/timeline`
 
 Create and explore timelines, then test what you know.
 <!-- webwriter:metadata:end -->
