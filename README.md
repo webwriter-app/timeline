@@ -1,248 +1,326 @@
+<!-- webwriter:metadata:start -->
 # Timeline (`@webwriter/timeline@3.1.3`)
-[License: MIT](LICENSE) | Version: 3.1.3
+[License: MIT](LICENSE) · Version 3.1.3 · `npm install @webwriter/timeline`
 
 Create and explore timelines, then test what you know.
+<!-- webwriter:metadata:end -->
 
-## Snippets
-[Snippets](https://webwriter.app/docs/snippets/snippets/) are examples and templates using the package's widgets.
+<!-- webwriter:manual:start -->
+Use `<webwriter-timeline>` when the dates and order of events matter: history, biographies, the development of an idea or technology. Readers explore the events on a vertical line, and a quiz asks them to drag each event title onto its date.
 
-| Name | Import Path |
-| :--: | :---------: |
-| Webwriter Timeline | `@webwriter/timeline/snippets/webwriter-timeline.html` |
-| Women In Tech | `@webwriter/timeline/snippets/women-in-tech.html` |
-| History Of Olympic Games | `@webwriter/timeline/snippets/history-of-olympic-games.html` |
+## Structure
 
+```html
+<webwriter-timeline panels="timeline+quiz">
+  <webwriter-timeline-event date="1914-07-28" enddate="1918-11-11">
+    <h2 slot="title">First World War</h2>
+    <p>Details: paragraphs, lists, images or iframes.</p>
+  </webwriter-timeline-event>
+  <webwriter-timeline-event date="1929-10-24">
+    <h2 slot="title">Wall Street Crash</h2>
+    <p></p>
+  </webwriter-timeline-event>
+</webwriter-timeline>
+```
 
+## Writing events
+
+- Write only the precision you know: `1792`, or `1792-08` when the day is uncertain. For 753 BCE write `-0752`.
+- Write dates in the Gregorian calendar as history books usually give them, such as `1917-11-07` for the October Revolution (25 October in Russia's Julian calendar); the widget does not convert between calendars.
+- Make each title understandable on its own and free of its date or year, also inside a name (not "1969: Moon landing" or "The revolutions of 1848"). Give events distinct dates, since a card only counts as correct on the slot of its own event.
+- The quiz matches cards to slots by the events' `id`s. WebWriter gives every event without an `id` a unique one, so markup inserted in WebWriter can leave them out; outside WebWriter, give each event a unique `id`.
+
+## Conversions and CSV
+
+- An `ol`, `ul`, `dl` or a series of `details` elements converts into a timeline, sorted by date, and a timeline converts into `details` elements. A list item, a `dt` or a `summary` starts with the date or range (ISO 8601 such as `1815-12-10`, the form `10.12.1815`, or a `time` element with `datetime`), then the title; what follows is the details.
+- CSV import (`.csv`, UTF-8, comma or semicolon separated) needs a header row with a date and a title column; end date and details columns are optional. It replaces all events. Export writes `timeline.csv` with the columns `date`, `end_date`, `title` and `details`. CSV keeps plain text only: formatting, links and images in the details are dropped, and each detail element becomes one line.
+
+## Print and limitations
+
+Print shows the active panel without tabs and controls; the quiz prints as a worksheet with the event cards and empty date boxes. Vertical layout only. Dates without times of day.
+<!-- webwriter:manual:end -->
+
+<!-- webwriter:reference:start -->
+## Usage
+Each widget is a custom element with a script and a stylesheet. From a CDN:
+
+```html
+<link href="https://cdn.jsdelivr.net/npm/@webwriter/timeline/dist/widgets/webwriter-timeline.css" rel="stylesheet">
+<script type="module" src="https://cdn.jsdelivr.net/npm/@webwriter/timeline/dist/widgets/webwriter-timeline.js"></script>
+<webwriter-timeline></webwriter-timeline>
+```
+
+With a bundler, run `npm install @webwriter/timeline` and import `@webwriter/timeline/widgets/webwriter-timeline.js`.
 
 ## `WebwriterTimeline` (`<webwriter-timeline>`)
-Displays a timeline with events and a quiz based on those events.
 
-As children, it should only contain `<webwriter-timeline-event>` elements in order
-to function properly. Any other children may lead to unexpected behavior.
+A vertical timeline of dated events with a quiz in which readers drag each event title onto its date. Use it when
+the order and dates of events matter: history, biographies, the development of an idea.
+Children: only `<webwriter-timeline-event>` elements, in chronological order; the timeline and the quiz show them
+in document order and do not sort them. Every complete event takes part in the quiz: a slot showing its date or range,
+in document order, and a card with its title, in random order; its details stay out. Readers submit to see which
+cards are right, then may try again.
 
-### Usage
+| Name (Attribute Name) | Type | Description | Default |
+| :-- | :-- | :-- | :-- |
+| `enabledPanels` (`panels`) | `"timeline" \| "quiz" \| "timeline+quiz"` | Which panels readers see: `timeline+quiz` both as tabs (the default), `timeline` only the timeline, `quiz` only the quiz (title cards and date slots; details stay hidden). Authors always see both while editing. With both, the Timeline tab comes first and is open at the start whatever the order in the value (`quiz+timeline` is the same); any other value shows only the timeline. | `"timeline+quiz"` |
 
-Use with a CDN (e.g. [jsdelivr](https://jsdelivr.com)):
-```html
-<link href="https://cdn.jsdelivr.net/npm/@webwriter/timeline/widgets/webwriter-timeline.css" rel="stylesheet">
-<script type="module" src="https://cdn.jsdelivr.net/npm/@webwriter/timeline/widgets/webwriter-timeline.js"></script>
-<webwriter-timeline></webwriter-timeline>
-```
+**Signals:**
+- `score` (number): The share of events the reader placed on their own date, from 0 to 1, once the quiz answers are submitted; 0 before that and after Try Again or Reset. Not stored in the document.
+- `complete` (boolean): True once the reader has submitted the quiz answers; false before that and after Try Again or Reset. Not stored in the document.
 
-Or use with a bundler (e.g. [Vite](https://vite.dev)):
+**CSS parts:**
+- `line`: The vertical line of the timeline (also in the quiz panel).
+- `marker`: The dot of an event in the quiz panel. The dots in the timeline panel belong to `webwriter-timeline-event`.
+- `card`: A draggable event card (an event title) in the quiz panel.
 
-```
-npm install @webwriter/timeline
-```
+**CSS properties:**
+- `--ww-text-color`: Text color.
+- `--ww-font-family`: Font family.
+- `--ww-theme-accent-1`: Color of the line, the event dots, the tab track and the quiz result ring.
+- `--ww-theme-accent-2`: Pulse color of an event dot after the event moved because its date changed.
 
-```html
-<link href="@webwriter/timeline/widgets/webwriter-timeline.css" rel="stylesheet">
-<script type="module" src="@webwriter/timeline/widgets/webwriter-timeline.js"></script>
-<webwriter-timeline></webwriter-timeline>
-```
+**Methods:**
+- `fromElement(fragment)`: Takes over the events of a copied list, description list or `details` elements.
+- `toDetails()`: The events as `details` elements, or `null` when there are none.
+- `importCsv(file)`: Reads the whole file first. The returned function replaces all events.
+- `exportCsv()`: The events as the file `timeline.csv` (columns `date`, `end_date`, `title`, `details`), or `null` when there are none.
 
-## Fields
-| Name (Attribute Name) | Type | Description | Default | Reflects |
-| :-------------------: | :--: | :---------: | :-----: | :------: |
-| `WebwriterTimeline.options` | `object` | - | `{ panels: { type: "select" as const, label: (widget: { msg: MsgFn }) => widget.msg("Visible panels"), options: [ { value: "timeline+quiz", label: (widget: { msg: MsgFn }) => widget.msg("Timeline and Quiz") }, { value: "timeline", label: (widget: { msg: MsgFn }) => widget.msg("Timeline only") }, { value: "quiz", label: (widget: { msg: MsgFn }) => widget.msg("Quiz only") }, ], }, }` | ✗ |
-| `WebwriterTimeline.convertFrom` | `object` | DOM and file conversions. See the class description for the formats. | `{ ol: "fromElement", ul: "fromElement", dl: "fromElement", details: "fromElement", ".csv": "importCsv", "text/csv": "importCsv", }` | ✗ |
-| `WebwriterTimeline.convertTo` | `object` | - | `{ details: "toDetails", "text/csv": "exportCsv", }` | ✗ |
-| `localize` | - | - | - | ✗ |
-| `enabledPanels` (`panels`) | `"timeline" \| "quiz" \| "timeline+quiz"` | Which panels are enabled for the reader:<br>- "timeline": only the timeline panel<br>- "quiz": only the quiz panel<br>- "timeline+quiz": both panels with tabs | `"timeline+quiz"` | ✓ |
-| `signals` | `object` | The quiz result for other widgets: `score` from 0 to 1 and `complete` once the answers are submitted. | `{ score: computed(() => this.#score.get()), complete: computed(() => this.#complete.get()), }` | ✗ |
+**Other methods:** `focus(options)`
 
-*Fields including [properties](https://developer.mozilla.org/en-US/docs/Glossary/Property/JavaScript) and [attributes](https://developer.mozilla.org/en-US/docs/Glossary/Attribute) define the current state of the widget and offer customization options.*
-
-## Methods
-| Name | Description | Parameters |
-| :--: | :---------: | :-------: |
-| `focus` | - | `options: FocusOptions`
-| `fromElement` | Takes over the events of a copied list, description list or `details` elements. | `fragment: DocumentFragment`
-| `toDetails` | The events as `details` elements, or `null` when there are none. | -
-| `importCsv` | Reads the whole file first. The returned function replaces all events. | `file: File`
-| `exportCsv` | - | -
-
-*[Methods](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Functions/Method_definitions) allow programmatic access to the widget.*
-
-## CSS parts
-| Name | Description |
-| :--: | :---------: |
-| line | The vertical line of the timeline (also in the quiz panel). |
-| marker | The dot of an event in the quiz panel. The dots in the timeline panel belong to `webwriter-timeline-event`. |
-| card | A draggable event card in the quiz panel. Media rules for authored images and videos in the details are adopted as one page-level stylesheet into the root that holds the element (counted per root, removed on disconnect); roots without `adoptedStyleSheets` skip it. Conversions: an `ol`, `ul`, `dl` or a series of `details` elements becomes a timeline, and the timeline can become `details` elements. A list item, a `dt` or a `summary` starts with the date or date range (ISO 8601 such as `1815-12-10`, or `10.12.1815`; a `time` element with `datetime` also works), then the title; what follows the title is the detail text. Dates with a year below 1000 need the ISO form with four digits, such as `0476`. The timeline reads and writes CSV (`.csv`, `text/csv`) with the columns `date`, `end_date`, `title` and `details` (UTF-8, comma or semicolon separated on import). A file import replaces all events. CSV keeps plain text only: the formatting, links and images in the details are dropped, and each paragraph of the details becomes one line. Signals: `score` is the share of events the reader placed correctly in the quiz after submitting (a number from 0 to 1, 0 until then), and `complete` is `true` once the answers are submitted. A receiving widget connects with an effect attribute such as `value-from="#timeline-id[score]"`. The timeline has no effects of its own. Theme: text uses `--ww-text-color` and `--ww-font-family`; the line, dots and highlights use `--ww-theme-accent-1` and `--ww-theme-accent-2`. Print: shows the active panel without tabs and controls. The quiz prints as a worksheet (event cards and empty date boxes). |
-
-*[CSS parts](https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_shadow_parts) allow freely styling internals of the widget with CSS.*
-
-## Editing config
-| Name | Value |
-| :--: | :---------: |
-
-
-*The [editing config](https://webwriter.app/docs/packages/configuring/#editingconfig) defines how explorable authoring tools such as [WebWriter](https://webwriter.app) treat the widget.*
-
-*No public slots, events, or custom CSS properties.*
-
+**Editing config:** `resize: inline` · `content: webwriter-timeline-event*` · `uninsertable: true` · `label: Timeline` · `importFormats: .csv, text/csv` · `exportFormats: text/csv`
 
 ## `WebwriterTimelineEvent` (`<webwriter-timeline-event>`)
-A single event in a `webwriter-timeline` component. Should not be used independently.
-Contains exactly one `h2[slot="title"]` and flow content in the default slot.
 
-### Usage
+One dated event, only as a direct child of `<webwriter-timeline>`. Children: first exactly one `<h2 slot="title">`,
+then at least one flow element with the details (an empty `<p></p>` when there are none). The date or range is
+shown above the title in the reader's language. An event without a valid `date` or a non-empty title is hidden
+from readers and left out of the quiz.
 
-Use with a CDN (e.g. [jsdelivr](https://jsdelivr.com)):
-```html
-<link href="https://cdn.jsdelivr.net/npm/@webwriter/timeline/widgets/webwriter-timeline-event.css" rel="stylesheet">
-<script type="module" src="https://cdn.jsdelivr.net/npm/@webwriter/timeline/widgets/webwriter-timeline-event.js"></script>
-<webwriter-timeline-event></webwriter-timeline-event>
-```
+| Name (Attribute Name) | Type | Description | Default |
+| :-- | :-- | :-- | :-- |
+| `date` | `TimelineDate \| null` | Start date (required): ISO 8601 `YYYY`, `YYYY-MM` or `YYYY-MM-DD` with at least four year digits (`0476`, not `476`) and two-digit months and days (`1969-7-20` is read as the year 1969 alone), shown at the precision written in the timeline and on the quiz slot. Years BCE are astronomical, n BCE is `-(n-1)`, and are shown with an era: `0000` is 1 BC, `-0043-03-15` is 15 March 44 BC. An impossible date such as `1969-02-30` counts as no date. The widget obfuscates the value as `$…` on load. | `null` |
+| `enddate` | `TimelineDate \| null` | Optional end date of an event that spans a period, in the format of `date` and not before it (not checked), such as `date="1914-07-28" enddate="1918-11-11"`. The timeline and the quiz slot show the range. | `null` |
 
-Or use with a bundler (e.g. [Vite](https://vite.dev)):
+**Properties:**
+- `selectionStates`: Native selection states maintained by WebWriter, separate from authored HTML.
+- `isIncomplete`: `true` when the event has no valid date or no single non-empty title; readers do not see such an event.
 
-```
-npm install @webwriter/timeline
-```
+**Slots:**
+- `title`: Exactly one `<h2 slot="title">` with the event title: inline content, shown in bold and used as the quiz card, so it should not give the date away.
+- default: The details: flow content such as paragraphs, lists, images or iframes, which shrink to the event's width. Shown in the timeline panel only, never in the quiz.
 
-```html
-<link href="@webwriter/timeline/widgets/webwriter-timeline-event.css" rel="stylesheet">
-<script type="module" src="@webwriter/timeline/widgets/webwriter-timeline-event.js"></script>
-<webwriter-timeline-event></webwriter-timeline-event>
-```
+**Events:**
+- `date-changed`: When an author changes the start date in the date field; the timeline then moves the event to its chronological place.
 
-## Fields
-| Name (Attribute Name) | Type | Description | Default | Reflects |
-| :-------------------: | :--: | :---------: | :-----: | :------: |
-| `localize` | - | - | - | ✗ |
-| `selectionStates` | - | Native selection states maintained by WebWriter, separate from authored HTML. | - | ✗ |
-| `date` (`date`) | `TimelineDate \| null` | The (start) date of the event.<br>Must be formatted as an ISO 8601 date as "YYYY", "YYYY-MM", or "YYYY-MM-DD".<br>Any year BCE must be represented with a negative year number, with year 0 representing 1 BCE, -1 representing 2 BCE, and so on. | `null` | ✓ |
-| `endDate` (`endDate`) | `TimelineDate \| null` | The end date of the event, should be after the start date.<br>Must be formatted as an ISO 8601 date as "YYYY", "YYYY-MM", or "YYYY-MM-DD".<br>Any year BCE must be represented with a negative year number, with year 0 representing 1 BCE, -1 representing 2 BCE, and so on. | `null` | ✓ |
-| `isIncomplete` | - | - | - | ✗ |
+**CSS parts:**
+- `marker`: The dot on the timeline line.
+- `edge`: The selectable left edge in edit mode.
+- `reorder-hint`: Guidance to change the date to reorder the event.
 
-*Fields including [properties](https://developer.mozilla.org/en-US/docs/Glossary/Property/JavaScript) and [attributes](https://developer.mozilla.org/en-US/docs/Glossary/Attribute) define the current state of the widget and offer customization options.*
+**Methods:** `focus(options)`
 
-## Methods
-| Name | Description | Parameters |
-| :--: | :---------: | :-------: |
-| `focus` | - | `options: FocusOptions`
+**Editing config:** `movable: false` · `resize: none` · `content: h2 flow+` · `uninsertable: true` · `label: Timeline Event`
 
-*[Methods](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Functions/Method_definitions) allow programmatic access to the widget.*
+## Legacy elements
+Kept so that existing documents still work; do not use them in new content.
 
-## Slots
-| Name | Description | Content Type |
-| :--: | :---------: | :----------: |
-| `title` | Exactly one h2 containing the event title. | - |
-| *(default)* | Authored flow content describing the event. | - |
+- `<webwriter-timeline-event-title>`: Former wrapper of an event title inside `webwriter-timeline-event`, with inline content. WebWriter migrates documents that use it to `<h2 slot="title">` when it opens them. Write the title as `<h2 slot="title">` directly inside `<webwriter-timeline-event>`.
+- `<webwriter-timeline-event-details>`: Former wrapper of an event's details inside `webwriter-timeline-event`, with flow content. WebWriter migrates documents that use it when it opens them: the children move into the event (into a `div` when the wrapper had attributes). Put the detail content (paragraphs, lists, images) directly into `<webwriter-timeline-event>` after its title.
 
-*[Slots](https://developer.mozilla.org/en-US/docs/Web/API/Web_components/Using_templates_and_slots) define how the content of the widget is rendered.*
+## Examples
+Markup from the package's snippets: the most complete example of each widget variant, and one from each snippet. `…` marks a data URL shortened to its media type. Copy the structure and attribute encoding, then replace the content.
 
-## Events
-| Name | Description |
-| :--: | :---------: |
-| date-changed | - |
-
-*[Events](https://developer.mozilla.org/en-US/docs/Web/Events) are dispatched by the widget after certain triggers.*
-
-## CSS parts
-| Name | Description |
-| :--: | :---------: |
-| marker | The dot on the timeline line. |
-| edge | The selectable left edge in edit mode. |
-| reorder-hint | Guidance to change the date to reorder the event. |
-
-*[CSS parts](https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_shadow_parts) allow freely styling internals of the widget with CSS.*
-
-## Editing config
-| Name | Value |
-| :--: | :---------: |
-
-
-*The [editing config](https://webwriter.app/docs/packages/configuring/#editingconfig) defines how explorable authoring tools such as [WebWriter](https://webwriter.app) treat the widget.*
-
-*No public custom CSS properties.*
-
-
-## `WebwriterTimelineEventTitle` (`<webwriter-timeline-event-title>`)
-The title of a `webwriter-timeline-event` element. Should not be used independently.
-As children, it can contain any inline "text" content (e.g., text nodes, `<strong>`, `<em>`, etc.).
-
-### Usage
-
-Use with a CDN (e.g. [jsdelivr](https://jsdelivr.com)):
-```html
-<link href="https://cdn.jsdelivr.net/npm/@webwriter/timeline/widgets/webwriter-timeline-event-title.css" rel="stylesheet">
-<script type="module" src="https://cdn.jsdelivr.net/npm/@webwriter/timeline/widgets/webwriter-timeline-event-title.js"></script>
-<webwriter-timeline-event-title></webwriter-timeline-event-title>
-```
-
-Or use with a bundler (e.g. [Vite](https://vite.dev)):
-
-```
-npm install @webwriter/timeline
-```
+<details>
+<summary>Women In Tech: <code>&lt;webwriter-timeline&gt;</code></summary>
 
 ```html
-<link href="@webwriter/timeline/widgets/webwriter-timeline-event-title.css" rel="stylesheet">
-<script type="module" src="@webwriter/timeline/widgets/webwriter-timeline-event-title.js"></script>
-<webwriter-timeline-event-title></webwriter-timeline-event-title>
+<webwriter-timeline>
+    <webwriter-timeline-event date="1815-12-10" enddate="1852-11-27">
+        <h2 slot="title">Ada Lovelace</h2>
+            <p>
+                Women&nbsp;have been programming since before it was a thing. Take
+                <a href="https://en.wikipedia.org/wiki/Ada_Lovelace">Ada Lovelace</a>: Daughter of Lord Byron, she's
+                often credited as the first computer programmer. Her work on
+                <a href="https://en.wikipedia.org/wiki/Analytical_Engine">Charles Babbage's Analytical Engine</a>
+                contains notes of the first machine-implemented algorithm.
+            </p>
+            <picture style="width: 300px; display: block">
+                <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/a/a4/Ada_Lovelace_portrait.jpg/960px-Ada_Lovelace_portrait.jpg">
+            </picture>
+    </webwriter-timeline-event>
+    <webwriter-timeline-event date="1943-06-05">
+        <h2 slot="title">The First Computer</h2>
+            <p>
+                Code named "Project PX" and funded by the United States Army, the first general-purpose computer was the
+                Electronic Numerical Integrator And Computer (ENIAC). It was developed at the University of
+                Pennsylvania's Moore School of Electrical Engineering.
+            </p>
+    </webwriter-timeline-event>
+    <webwriter-timeline-event date="1943-07" enddate="1946">
+        <h2 slot="title">... And The Women Who Made It Work</h2>
+            <p>
+                The ENIAC programmers included a number of women: Jean Bartik, Marlyn Wescoff Meltzer, Ruth Lichterman
+                Teitelbaum, Kay McNulty Mauchly Antonelli, Frances Spence, and Frances Elizabeth "Betty" Holberton.
+                Despite their groundbreaking work, the Army never released the names of the women who worked on the
+                ENIAC, and they were largely forgotten until Kathy Kleiman discovered their story in 1985.
+            </p>
+            <iframe src="https://www.youtube.com/embed/aPweFhhXFvY"></iframe>
+    </webwriter-timeline-event>
+    <webwriter-timeline-event date="1948-03-14">
+        <h2 slot="title">Edith Clarke: Bucking The Trend</h2>
+            <p>
+                <q>There is no demand for women engineers, as such, as there are for women doctors; but there's always
+                    a demand for anyone who can do a good piece of work.</q>
+                <cite>Edith Clarke, first female professor of electrical engineering in the United States</cite>
+            </p>
+    </webwriter-timeline-event>
+    <webwriter-timeline-event date="1951">
+        <h2 slot="title">Rózsa Péter: The Poet of Recursion</h2>
+            <p>
+                Hungarian-born Rózsa Péter studied number theory and poetry before becoming interested in the idea that
+                would become recursion theory. She published her paper "Recursive Functions" in 1951, but it wasn't
+                until the mid-50's that she began to apply her work to the realm of computers.
+            </p>
+            <iframe src="https://en.wikipedia.org/wiki/Reduction_(recursion_theory)"></iframe>
+    </webwriter-timeline-event>
+    <webwriter-timeline-event date="1952">
+        <h2 slot="title">Grace Hopper Invents The Compiler</h2>
+            <p>
+                In her career with the Navy, Rear Admiral Grace Hopper worked on the first commercial computer (UNIVAC)
+                and laid the groundwork for the programming language COBOL. But her most notable invention was the
+                compiler, which can transform a source language into binary code. (In other words, it can translate the
+                code you and I write into 0s and 1s.) She developed it in 1952, but she said "Nobody would touch it.
+                They told me computers could only do arithmetic."
+            </p>
+    </webwriter-timeline-event>
+    <webwriter-timeline-event date="1956" enddate="1962">
+        <h2 slot="title">Contributions To Space Exploration</h2>
+            <p>
+                One of the first African-American women to earn a Ph.D in mathematics, Evelyn Boyd Granville focused on
+                aeronautics and space during her career. In 1956, she worked with NASA and IBM on Project Mercury, the
+                first manned space flight. She worked with NASA again a few years later on the Apollo Project.
+            </p>
+            <iframe src="https://www.youtube.com/embed/NMXj-49xu2Q"></iframe>
+    </webwriter-timeline-event>
+    <webwriter-timeline-event date="1958">
+        <h2 slot="title">The First PHD in Computer Science</h2>
+            <p>
+                One of the first women (if not the first woman) to earn a Ph.D in computer science, Sister Mary Kenneth
+                Keller also contributed to the development of the BASIC language during her time at Dartmouth College.
+                She then founded the computer science department at Clarke College and directed it for the next 20
+                years.
+            </p>
+    </webwriter-timeline-event>
+    <webwriter-timeline-event date="1972">
+        <h2 slot="title">Karen Spärck Jones Makes Search Possible</h2>
+            <p>
+                A professor at Cambridge Computer Laboratory, Spärck Jones was interested in natural language processing
+                and information retrieval. In 1972, she introduced the concept of inverse document frequency, which most
+                search engines still rely on.
+            </p>
+            <iframe src="https://www.youtube.com/embed/4-DyVzj-f3c"></iframe>
+    </webwriter-timeline-event>
+    <webwriter-timeline-event date="1985">
+        <h2 slot="title">"The Mother of the Internet"</h2>
+            <p>
+                Often called "the Mother of the Internet," Radia Perlman's work on spanning tree protocol enabled the
+                development of modern networking. She holds more than 100 patents, which is what mothers do best.
+            </p>
+            <iframe src="https://www.youtube.com/embed/I7FYG-XVgk4"></iframe>
+    </webwriter-timeline-event>
+</webwriter-timeline>
 ```
 
-## Fields
-| Name (Attribute Name) | Type | Description | Default | Reflects |
-| :-------------------: | :--: | :---------: | :-----: | :------: |
-| `localize` | - | - | - | ✗ |
+</details>
 
-*Fields including [properties](https://developer.mozilla.org/en-US/docs/Glossary/Property/JavaScript) and [attributes](https://developer.mozilla.org/en-US/docs/Glossary/Attribute) define the current state of the widget and offer customization options.*
+<details>
+<summary>History Of Olympic Games: <code>&lt;webwriter-timeline&gt;</code></summary>
 
-## Editing config
-| Name | Value |
-| :--: | :---------: |
-
-
-*The [editing config](https://webwriter.app/docs/packages/configuring/#editingconfig) defines how explorable authoring tools such as [WebWriter](https://webwriter.app) treat the widget.*
-
-*No public methods, slots, events, custom CSS properties, or CSS parts.*
-
-
-## `WebwriterTimelineEventDetails` (`<webwriter-timeline-event-details>`)
-The details of a `webwriter-timeline-event` component. Should not be used independently.
-As children, it can contain any HTML content representing the details of the event.
-
-### Usage
-
-Use with a CDN (e.g. [jsdelivr](https://jsdelivr.com)):
 ```html
-<link href="https://cdn.jsdelivr.net/npm/@webwriter/timeline/widgets/webwriter-timeline-event-details.css" rel="stylesheet">
-<script type="module" src="https://cdn.jsdelivr.net/npm/@webwriter/timeline/widgets/webwriter-timeline-event-details.js"></script>
-<webwriter-timeline-event-details></webwriter-timeline-event-details>
+<webwriter-timeline>
+    <webwriter-timeline-event date="-0775">
+        <h2 slot="title">Ancient Olympic Games</h2>
+            <p>
+                The first written evidence of the official Games dates from 776 BC, when the Greeks began measuring time
+                in Olympiads, or the duration between each edition of the Olympic Games. The first Olympic Games were
+                held every four years in honour of the god Zeus. From then on, a number of artistic activities such as
+                music, singing, poetry and theatre were organised at the Pythian or Delphic Games (a separate event to
+                the Games held in Olympia), linking culture and sport right from the beginning of the Games.
+            </p>
+    </webwriter-timeline-event>
+    <webwriter-timeline-event date="0393">
+        <h2 slot="title">Ban of Olympic Games</h2>
+            <p>
+                In 393 AD, the Roman Emperor Theodosius I banned the Olympic Games for religious reasons, claiming that
+                they encouraged paganism. They were not revived until the modern era.
+            </p>
+    </webwriter-timeline-event>
+    <webwriter-timeline-event date="1894-06-16" enddate="1894-06-23">
+        <h2 slot="title">Olympic Games Revived in Paris</h2>
+            <p>
+                A number of initiatives to re-establish an international sporting event were attempted at the end of the
+                19th century, but failed due to the lack of coordination among the worldwide sporting movement - until
+                one man decided to bring the main stakeholders together in Paris.
+            </p>
+            <p>
+                The Olympic Games were therefore revived at the first Olympic Congress, organised by Baron Pierre de
+                Coubertin and held at the Grand Amphitheatre at the Sorbonne University from 16 to 23 June 1894. Two
+                thousand people attended, including 58 French delegates representing 24 sports organisations and clubs,
+                and 20 delegates from Belgium, Great Britain, Greece, Ireland, Italy, Russia, Spain, Sweden and the
+                United States representing 13 foreign sports federations.
+            </p>
+    </webwriter-timeline-event>
+    <webwriter-timeline-event date="1896-04">
+        <h2 slot="title">First Modern Olympic Games</h2>
+            <p>
+                The first Olympic Games of the modern era took place in Athens, in the country where the original Games
+                took place in Antiquity, in April 1896.
+            </p>
+    </webwriter-timeline-event>
+    <webwriter-timeline-event date="1900">
+        <h2 slot="title">
+            Women Competed for the First Time in the Olympic Games
+        </h2>
+            <p>Paris hosted the second Games in 1900.</p>
+            <p>
+                The Paris 1900 Olympic Games saw women compete for the first time. The first female Olympic champion was
+                Charlotte Cooper, a British tennis player who won Wimbledon five times. Out of a total of 997 athletes,
+                22 were women, competing in just five sports:
+                <a href="https://www.paris2024.org/en/sport/tennis/">tennis</a>,
+                <a href="https://www.paris2024.org/en/sport/sailing/">sailing</a>, croquet,
+                <a href="https://www.olympics.com/en/news/the-history-of-the-olympic-games">equestrian events</a> and
+                <a href="https://www.paris2024.org/en/sport/golf/">golf</a>.
+            </p>
+    </webwriter-timeline-event>
+    <webwriter-timeline-event date="1904">
+        <h2 slot="title">
+            First Olympic Games Open to Athletes with Disabilities
+        </h2>
+            <p>
+                The 1904 Olympic Games in St. Louis (Missouri) were the first to distribute gold, silver and bronze
+                medals, and also included the first known disabled athlete to compete in the Olympic Games, George
+                Eyser. He won six medals in gymnastics, three of which were gold.
+            </p>
+         </webwriter-timeline-event><webwriter-timeline-event date="1912">
+        <h2 slot="title">
+            First Olympic Games with Athletes from Five Continents
+        </h2>
+            <p>
+                The Olympic Games in Stockholm in 1912 were the first to include competitors from all five continents
+                represented by the Olympic rings. It was also the year that women made their debut in the swimming
+                events.
+            </p>
+    </webwriter-timeline-event></webwriter-timeline>
 ```
 
-Or use with a bundler (e.g. [Vite](https://vite.dev)):
+</details>
 
-```
-npm install @webwriter/timeline
-```
+## Snippets
+Examples and templates that WebWriter inserts as they are: Timeline (`@webwriter/timeline/snippets/webwriter-timeline.html`), Women In Tech (`@webwriter/timeline/snippets/women-in-tech.html`), History Of Olympic Games (`@webwriter/timeline/snippets/history-of-olympic-games.html`).
 
-```html
-<link href="@webwriter/timeline/widgets/webwriter-timeline-event-details.css" rel="stylesheet">
-<script type="module" src="@webwriter/timeline/widgets/webwriter-timeline-event-details.js"></script>
-<webwriter-timeline-event-details></webwriter-timeline-event-details>
-```
-
-## Fields
-| Name (Attribute Name) | Type | Description | Default | Reflects |
-| :-------------------: | :--: | :---------: | :-----: | :------: |
-| `localize` | - | - | - | ✗ |
-
-*Fields including [properties](https://developer.mozilla.org/en-US/docs/Glossary/Property/JavaScript) and [attributes](https://developer.mozilla.org/en-US/docs/Glossary/Attribute) define the current state of the widget and offer customization options.*
-
-## Editing config
-| Name | Value |
-| :--: | :---------: |
-
-
-*The [editing config](https://webwriter.app/docs/packages/configuring/#editingconfig) defines how explorable authoring tools such as [WebWriter](https://webwriter.app) treat the widget.*
-
-*No public methods, slots, events, custom CSS properties, or CSS parts.*
-
+*Attributes configure a widget in HTML; properties, methods and events are its JavaScript API. Signals are values a widget publishes; a widget with an id publishes them as `#id[signal]`, which another widget's effect attribute reads. Editing config describes how [WebWriter](https://webwriter.app) treats the widget.*
+<!-- webwriter:reference:end -->
 
 ---
-*Generated with @webwriter/build@1.15.0*
+*Generated with @webwriter/build@1.16.0*

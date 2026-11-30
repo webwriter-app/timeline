@@ -29,33 +29,20 @@ import {
 import { Permissions } from "@webwriter/lit/permissions";
 
 /**
- * Displays a timeline with events and a quiz based on those events.
- *
- * As children, it should only contain `<webwriter-timeline-event>` elements in order
- * to function properly. Any other children may lead to unexpected behavior.
+ * A vertical timeline of dated events with a quiz in which readers drag each event title onto its date. Use it when
+ * the order and dates of events matter: history, biographies, the development of an idea.
+ * Children: only `<webwriter-timeline-event>` elements, in chronological order; the timeline and the quiz show them
+ * in document order and do not sort them. Every complete event takes part in the quiz: a slot showing its date or range,
+ * in document order, and a card with its title, in random order; its details stay out. Readers submit to see which
+ * cards are right, then may try again.
  *
  * @part line - The vertical line of the timeline (also in the quiz panel).
  * @part marker - The dot of an event in the quiz panel. The dots in the timeline panel belong to `webwriter-timeline-event`.
- * @part card - A draggable event card in the quiz panel.
- *
- * Media rules for authored images and videos in the details are adopted as one page-level stylesheet into the root
- * that holds the element (counted per root, removed on disconnect); roots without `adoptedStyleSheets` skip it.
- *
- * Conversions: an `ol`, `ul`, `dl` or a series of `details` elements becomes a timeline, and the timeline can become
- * `details` elements. A list item, a `dt` or a `summary` starts with the date or date range (ISO 8601 such as
- * `1815-12-10`, or `10.12.1815`; a `time` element with `datetime` also works), then the title; what follows the title
- * is the detail text. Dates with a year below 1000 need the ISO form with four digits, such as `0476`.
- * The timeline reads and writes CSV (`.csv`, `text/csv`) with the columns `date`, `end_date`, `title` and `details`
- * (UTF-8, comma or semicolon separated on import). A file import replaces all events. CSV keeps plain text only:
- * the formatting, links and images in the details are dropped, and each paragraph of the details becomes one line.
- *
- * Signals: `score` is the share of events the reader placed correctly in the quiz after submitting (a number from 0 to 1,
- * 0 until then), and `complete` is `true` once the answers are submitted. A receiving widget connects with an
- * effect attribute such as `value-from="#timeline-id[score]"`. The timeline has no effects of its own.
- *
- * Theme: text uses `--ww-text-color` and `--ww-font-family`; the line, dots and highlights use `--ww-theme-accent-1` and `--ww-theme-accent-2`.
- *
- * Print: shows the active panel without tabs and controls. The quiz prints as a worksheet (event cards and empty date boxes).
+ * @part card - A draggable event card (an event title) in the quiz panel.
+ * @cssprop --ww-text-color - Text color.
+ * @cssprop --ww-font-family - Font family.
+ * @cssprop --ww-theme-accent-1 - Color of the line, the event dots, the tab track and the quiz result ring.
+ * @cssprop --ww-theme-accent-2 - Pulse color of an event dot after the event moved because its date changed.
  */
 @customElement("webwriter-timeline")
 export class WebwriterTimeline extends LitElementWw {
@@ -136,7 +123,17 @@ export class WebwriterTimeline extends LitElementWw {
         },
     };
 
-    /** DOM and file conversions. See the class description for the formats. */
+    static signals = {
+        /**
+         * The share of events the reader placed on their own date, from 0 to 1, once the quiz answers are submitted;
+         * 0 before that and after Try Again or Reset. Not stored in the document.
+         */
+        score: { shape: "number", label: "Quiz score" },
+        /** True once the reader has submitted the quiz answers; false before that and after Try Again or Reset. Not stored in the document. */
+        complete: { shape: "boolean", label: "Quiz submitted" },
+    };
+
+    /** DOM and file conversions. The README describes the formats. */
     static convertFrom = {
         ol: "fromElement",
         ul: "fromElement",
@@ -158,10 +155,10 @@ export class WebwriterTimeline extends LitElementWw {
     readonly #permissions = new Permissions(this);
 
     /**
-     * Which panels are enabled for the reader:
-     * - "timeline": only the timeline panel
-     * - "quiz": only the quiz panel
-     * - "timeline+quiz": both panels with tabs
+     * Which panels readers see: `timeline+quiz` both as tabs (the default), `timeline` only the timeline, `quiz` only
+     * the quiz (title cards and date slots; details stay hidden). Authors always see both while editing. With both, the
+     * Timeline tab comes first and is open at the start whatever the order in the value (`quiz+timeline` is the same);
+     * any other value shows only the timeline.
      */
     @property({ type: String, reflect: true, attribute: "panels" })
     accessor enabledPanels: "timeline" | "quiz" | "timeline+quiz" = "timeline+quiz";
@@ -169,7 +166,7 @@ export class WebwriterTimeline extends LitElementWw {
     readonly #score = signal(0);
     readonly #complete = signal(false);
 
-    /** The quiz result for other widgets: `score` from 0 to 1 and `complete` once the answers are submitted. */
+    /** @internal The readable signals that `static signals` declares. */
     readonly signals = {
         score: computed(() => this.#score.get()),
         complete: computed(() => this.#complete.get()),
@@ -279,6 +276,7 @@ export class WebwriterTimeline extends LitElementWw {
         };
     }
 
+    /** The events as the file `timeline.csv` (columns `date`, `end_date`, `title`, `details`), or `null` when there are none. */
     exportCsv() {
         const records = eventRecords(this);
         if (records.length === 0) return null;

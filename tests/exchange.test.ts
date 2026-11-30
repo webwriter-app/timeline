@@ -165,6 +165,13 @@ describe("<webwriter-timeline> signals", function () {
   this.timeout(30000)
   afterEach(unmountTimeline)
 
+  it("declares each published signal with its shape", function () {
+    const Timeline = customElements.get("webwriter-timeline") as any
+    assert.deepEqual(Object.keys(Timeline.signals), Object.keys((document.createElement("webwriter-timeline") as any).signals))
+    assert.equal(Timeline.signals.score.shape, "number")
+    assert.equal(Timeline.signals.complete.shape, "boolean")
+  })
+
   it("publishes score and complete from the quiz", async function () {
     const timeline = await mountTimeline()
     assert.equal(timeline.signals.score.get(), 0)

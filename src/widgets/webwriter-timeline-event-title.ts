@@ -6,8 +6,10 @@ import { customElement, state } from "lit/decorators.js";
 import { classMap } from "lit/directives/class-map.js";
 
 /**
- * The title of a `webwriter-timeline-event` element. Should not be used independently.
- * As children, it can contain any inline "text" content (e.g., text nodes, `<strong>`, `<em>`, etc.).
+ * Former wrapper of an event title inside `webwriter-timeline-event`, with inline content. WebWriter migrates documents
+ * that use it to `<h2 slot="title">` when it opens them.
+ *
+ * @deprecated Write the title as `<h2 slot="title">` directly inside `<webwriter-timeline-event>`.
  */
 @customElement("webwriter-timeline-event-title")
 export class WebwriterTimelineEventTitle extends LitElementWw {

@@ -8,8 +8,10 @@ import { classMap } from "lit/directives/class-map.js";
 import { adoptDetailsMediaStyles } from "../components/details-media-styles";
 
 /**
- * The details of a `webwriter-timeline-event` component. Should not be used independently.
- * As children, it can contain any HTML content representing the details of the event.
+ * Former wrapper of an event's details inside `webwriter-timeline-event`, with flow content. WebWriter migrates documents
+ * that use it when it opens them: the children move into the event (into a `div` when the wrapper had attributes).
+ *
+ * @deprecated Put the detail content (paragraphs, lists, images) directly into `<webwriter-timeline-event>` after its title.
  */
 @customElement("webwriter-timeline-event-details")
 export class WebwriterTimelineEventDetails extends LitElementWw {
