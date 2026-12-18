@@ -112,7 +112,7 @@ export class DateInput extends LitElementWw {
     private blurCausedByKeydown = false;
 
     private onInputKeydown(event: KeyboardEvent) {
-        if (event.key !== "Enter") return;
+        if (event.key !== "Enter" || event.isComposing || event.defaultPrevented) return;
         event.preventDefault();
 
         if (this.optional && this.internalValue.trim() === "") {

@@ -202,14 +202,7 @@
             "sw": "Mfuatano wa matukio",
             "ha": "Jadawalin lokaci",
             "af": "Tydlyn"
-        },
-        "importFormats": [
-            ".csv",
-            "text/csv"
-        ],
-        "exportFormats": [
-            "text/csv"
-        ]
+        }
     },
     "./widgets/webwriter-timeline-event": {
         "group": "",

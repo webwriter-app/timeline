@@ -76,10 +76,16 @@ describe("<webwriter-timeline> quiz in read mode", function () {
     let first: string, lifted: boolean, over: boolean
     it("surrounds the commit with one transaction", async function () {
       first = trayCards()[0].dataset.wwKey!
-      for (const type of ["ww-transactionstart", "ww-dragcommit", "ww-transactionend"]) timeline.addEventListener(type, () => seen.push(`${type} ${Object.keys(quiz.placements).length}`), true)
+      const record = (phase: string) => seen.push(`${phase} ${Object.keys(quiz.placements).length}`)
+      timeline.addEventListener("ww-transaction", (event: Event) => {
+        record("start")
+        const { signal } = (event as CustomEvent<{ signal: AbortSignal }>).detail
+        signal.addEventListener("abort", () => record("end"), { once: true })
+      }, true)
+      timeline.addEventListener("ww-dragcommit", () => record("ww-dragcommit"), true)
       const r = await drag(trayCards()[0], slots()[0])
       lifted = r.lifted; over = r.over
-      assert.equal(seen.join(), "ww-transactionstart 0,ww-dragcommit 0,ww-transactionend 1")
+      assert.equal(seen.join(), "start 0,ww-dragcommit 0,end 1")
     })
 
     it("lifts the card and marks the slot during a pointer drag", function () {

@@ -9,7 +9,7 @@ export class TimelineTemplate extends LitElementWw {
             print-color-adjust: exact;
             -webkit-print-color-adjust: exact;
 
-            --line-container-width: 1em; /* Width of the container centering the line */
+            --line-container-width: max(1em, 24px); /* Width of the container centering the line */
             --line-width: 0.125rem; /* Width of the vertical line */
             --line-spacing: var(--sl-spacing-x-small); /* Space between the line container and the content */
 

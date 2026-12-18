@@ -156,6 +156,9 @@ describe("<webwriter-timeline> presentation and input", function () {
       const date = eventEl().shadowRoot.querySelector("date-input").getBoundingClientRect()
       assert.isAtLeast(Math.min(button.width, button.height), 24, `${button.width}x${button.height}`)
       assert.isAtLeast(date.height, 24)
+      const bounds = timeline.getBoundingClientRect()
+      assert.isAtLeast(button.left, bounds.left)
+      assert.isAtMost(button.right, bounds.right)
     })
   })
 
