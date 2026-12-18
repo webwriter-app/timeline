@@ -156,12 +156,12 @@ function sortByDate<T extends { date: TimelineDate | null }>(events: T[]): T[] {
         .map(({ event }) => event);
 }
 
-/** Builds the `webwriter-timeline-event` elements. Dates are set as attributes, as in the snippets. */
+/** Write the final date attributes now so the first render doesn't add a second undo step. */
 export function buildEvents(doc: Document, parsed: ParsedEvent[]): HTMLElement[] {
     return sortByDate(parsed).map(({ date, endDate, title, details }) => {
         const event = doc.createElement("webwriter-timeline-event");
-        if (date) event.setAttribute("date", date.toISOString());
-        if (endDate) event.setAttribute("enddate", endDate.toISOString());
+        if (date) event.setAttribute("date", String(timelineDateConverter.toAttribute!(date)));
+        if (endDate) event.setAttribute("enddate", String(timelineDateConverter.toAttribute!(endDate)));
         const titleElement = doc.createElement("h2");
         titleElement.slot = "title";
         titleElement.append(...title);

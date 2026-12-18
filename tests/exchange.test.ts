@@ -75,10 +75,12 @@ describe("<webwriter-timeline> conversions", function () {
   before(() => { document.body.insertAdjacentHTML("beforeend", '<div id="exchange-mount"></div>') })
   after(() => { document.getElementById("exchange-mount")?.remove(); unmountTimeline() })
 
-  it("declares its formats in the editing configuration keys", function () {
+  it("declares HTML conversions and CSV actions", function () {
     const timeline: any = customElements.get("webwriter-timeline")
-    assert.hasAllKeys(timeline.convertFrom, ["ol", "ul", "dl", "details", ".csv", "text/csv"])
-    assert.hasAllKeys(timeline.convertTo, ["details", "text/csv"])
+    assert.hasAllKeys(timeline.conversions, ["ol", "ul", "dl", "details"])
+    for (const tag of ["ol", "ul", "dl", "details"]) assert.equal(timeline.conversions[tag].from, "fromElement")
+    assert.equal(timeline.conversions.details.to, "toDetails")
+    assert.containsAllKeys(new timeline().options, ["importCsv", "exportCsv"])
   })
 
   it("takes over an ordered list with dates, markup and nested details", async function () {
@@ -134,7 +136,7 @@ describe("<webwriter-timeline> conversions", function () {
     assert.equal(csv.type, "text/csv")
     assert.equal(csv.name, "timeline.csv")
     const copy = await create()
-    const apply = await copy.importCsv(csv)
+    const apply = await copy.importCsv([csv])
     assert.lengthOf(events(copy), 0, "nothing changes before apply")
     apply()
     assert.deepEqual(summary(copy), summary(source))
@@ -143,10 +145,15 @@ describe("<webwriter-timeline> conversions", function () {
 
   it("imports a fixture and replaces the events", async function () {
     const timeline = await mountTimeline()
-    const apply = await timeline.importCsv(file(eventsCsv))
+    const apply = await timeline.importCsv([file(eventsCsv)])
     assert.lengthOf(events(timeline), 4)
     apply()
     assert.deepEqual(summary(timeline).map(row => row[0]), ["-0043", "1815-12-10", "1943-06-05"])
+    const dates = () => events(timeline).map(event => [event.getAttribute("date"), event.getAttribute("enddate")])
+    const committed = dates()
+    assert.match(committed[1][1]!, /^\$/)
+    await Promise.all(events(timeline).map(event => (event as any).updateComplete))
+    assert.deepEqual(dates(), committed, "the first render leaves the imported attributes unchanged")
   })
 
   it("rejects invalid files with a message and leaves the widget alone", async function () {
@@ -154,7 +161,7 @@ describe("<webwriter-timeline> conversions", function () {
     timeline.fromElement(fragment("<ul><li>1900 Keep me</li></ul>"))
     for (const bad of [noColumnsCsv, badDateCsv, "date,title\n"]) {
       let message = ""
-      try { await timeline.importCsv(file(bad)) } catch (error: any) { message = error.message }
+      try { await timeline.importCsv([file(bad)]) } catch (error: any) { message = error.message }
       assert.notEqual(message, "")
     }
     assert.deepEqual(summary(timeline), [["1900", null, "Keep me"]])
@@ -166,28 +173,29 @@ describe("<webwriter-timeline> signals", function () {
   afterEach(unmountTimeline)
 
   it("declares each published signal with its shape", function () {
-    const Timeline = customElements.get("webwriter-timeline") as any
-    assert.deepEqual(Object.keys(Timeline.signals), Object.keys((document.createElement("webwriter-timeline") as any).signals))
-    assert.equal(Timeline.signals.score.shape, "number")
-    assert.equal(Timeline.signals.complete.shape, "boolean")
+    const timeline = document.createElement("webwriter-timeline") as any
+    assert.hasAllKeys(timeline.signals, ["score", "complete"])
+    assert.equal(timeline.signals.score.shape, "number")
+    assert.equal(timeline.signals.complete.shape, "boolean")
   })
 
   it("publishes score and complete from the quiz", async function () {
     const timeline = await mountTimeline()
-    assert.equal(timeline.signals.score.get(), 0)
-    assert.isFalse(timeline.signals.complete.get())
-    assert.strictEqual(timeline.signals, timeline.signals, "signal instances stay stable")
+    assert.equal(timeline.signals.score.signal.get(), 0)
+    assert.isFalse(timeline.signals.complete.signal.get())
+    const score = timeline.signals.score.signal
     const quiz = timeline.shadowRoot.querySelector("quiz-container")
     // Place the cards correctly through the component's own state, then submit.
     quiz.placements = Object.fromEntries(quiz.events.map((event: any) => [event.id, event.id]))
     quiz.check()
     await quiz.updateComplete
-    assert.isTrue(await waitFor(() => timeline.signals.complete.get()))
-    assert.equal(timeline.signals.score.get(), 1)
+    assert.isTrue(await waitFor(() => timeline.signals.complete.signal.get()))
+    assert.equal(timeline.signals.score.signal.get(), 1)
+    assert.strictEqual(timeline.signals.score.signal, score, "signal instances stay stable")
     quiz.reset()
     await quiz.updateComplete
-    assert.isTrue(await waitFor(() => !timeline.signals.complete.get()))
-    assert.equal(timeline.signals.score.get(), 0)
+    assert.isTrue(await waitFor(() => !timeline.signals.complete.signal.get()))
+    assert.equal(timeline.signals.score.signal.get(), 0)
   })
 
   it("scores a wrong placement below 1", async function () {
@@ -197,15 +205,15 @@ describe("<webwriter-timeline> signals", function () {
     quiz.placements = { [ids[0]]: ids[1], [ids[1]]: ids[0], [ids[2]]: ids[2], [ids[3]]: ids[3] }
     quiz.check()
     await quiz.updateComplete
-    assert.isTrue(await waitFor(() => timeline.signals.complete.get()))
-    assert.equal(timeline.signals.score.get(), 0.5)
+    assert.isTrue(await waitFor(() => timeline.signals.complete.signal.get()))
+    assert.equal(timeline.signals.score.signal.get(), 0.5)
   })
 
   it("lets a receiving widget follow the source and clear it on abort", async function () {
     const timeline = await mountTimeline()
     const received = signal<{ get(): number } | null>(null)
     const lifetime = new AbortController()
-    received.set(timeline.signals.score)
+    received.set(timeline.signals.score.signal)
     lifetime.signal.addEventListener("abort", () => received.set(null), { once: true })
     assert.equal(received.get()!.get(), 0)
     const quiz = timeline.shadowRoot.querySelector("quiz-container")

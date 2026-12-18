@@ -1,5 +1,5 @@
 import { Permissions } from "@webwriter/lit/permissions";
-import { LitElementWw } from "@webwriter/lit";
+import { widgetInternals, LitElementWw, withStatePreservingMoves } from "@webwriter/lit";
 import { localizer } from "@webwriter/lit/localize";
 import { localizeOptions } from "../model/localize-options";
 import { css, html, nothing, PropertyValues } from "lit";
@@ -25,7 +25,7 @@ import { adoptDetailsMediaStyles } from "../components/details-media-styles";
  * @fires date-changed - When an author changes the start date in the date field; the timeline then moves the event to its chronological place.
  */
 @customElement("webwriter-timeline-event")
-export class WebwriterTimelineEvent extends LitElementWw {
+export class WebwriterTimelineEvent extends withStatePreservingMoves(LitElementWw) {
     /** @internal */
     static scopedElements = {
         "date-input": DateInput,
@@ -86,13 +86,17 @@ export class WebwriterTimelineEvent extends LitElementWw {
             width: max(100%, 24px);
             min-height: 24px;
             border: 0;
-            outline: none;
             border-radius: 2px;
             padding: 0;
             background: var(--event-edge-background);
             cursor: pointer;
             -webkit-user-select: none;
             user-select: none;
+        }
+
+        .event-selector:focus-visible {
+            outline: 2px solid var(--event-edge-color);
+            outline-offset: -2px;
         }
 
         .dot.pulse .marker {
@@ -254,8 +258,8 @@ export class WebwriterTimelineEvent extends LitElementWw {
 
     readonly #permissions = new Permissions(this);
 
-    /** Native selection states maintained by WebWriter, separate from authored HTML. */
-    readonly selectionStates = this.attachInternals().states;
+    /** Native editor states for this event. These stay out of authored HTML. */
+    readonly editorStates = widgetInternals(this).states;
 
     /**
      * Start date (required): ISO 8601 `YYYY`, `YYYY-MM` or `YYYY-MM-DD` with at least four year digits (`0476`, not
@@ -265,14 +269,14 @@ export class WebwriterTimelineEvent extends LitElementWw {
      * `1969-02-30` counts as no date. The widget obfuscates the value as `$…` on load.
      */
     @property({ type: TimelineDate, attribute: true, reflect: true, converter: timelineDateConverter })
-    accessor date: TimelineDate | null = null;
+    accessor date: TimelineDate | null | undefined;
 
     /**
      * Optional end date of an event that spans a period, in the format of `date` and not before it (not checked),
      * such as `date="1914-07-28" enddate="1918-11-11"`. The timeline and the quiz slot show the range.
      */
     @property({ type: TimelineDate, attribute: true, reflect: true, converter: timelineDateConverter })
-    accessor endDate: TimelineDate | null = null;
+    accessor endDate: TimelineDate | null | undefined;
 
     private dotElement = createRef<HTMLElement>();
 
@@ -344,7 +348,7 @@ export class WebwriterTimelineEvent extends LitElementWw {
     /** @internal */
     async showMovedAnimation() {
         const dot = this.dotElement.value;
-        if (!dot) return;
+        if (!dot || this.ownerDocument.defaultView?.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
         dot.classList.remove("pulse");
         // Trigger reflow to restart the animation

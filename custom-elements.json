@@ -143,17 +143,16 @@
             },
             {
               "kind": "field",
-              "name": "selectionStates",
+              "name": "editorStates",
               "readonly": true,
-              "description": "Native selection states maintained by WebWriter, separate from authored HTML."
+              "description": "Native editor states for this event. These stay out of authored HTML."
             },
             {
               "kind": "field",
               "name": "date",
               "type": {
-                "text": "TimelineDate | null"
+                "text": "TimelineDate | null | undefined"
               },
-              "default": "null",
               "description": "Start date (required): ISO 8601 `YYYY`, `YYYY-MM` or `YYYY-MM-DD` with at least four year digits (`0476`, not\n`476`) and two-digit months and days (`1969-7-20` is read as the year 1969 alone), shown at the precision written\nin the timeline and on the quiz slot. Years BCE are astronomical, n BCE is\n`-(n-1)`, and are shown with an era: `0000` is 1 BC, `-0043-03-15` is 15 March 44 BC. An impossible date such as\n`1969-02-30` counts as no date. The widget obfuscates the value as `$…` on load.",
               "attribute": "date",
               "reflects": true
@@ -162,9 +161,8 @@
               "kind": "field",
               "name": "endDate",
               "type": {
-                "text": "TimelineDate | null"
+                "text": "TimelineDate | null | undefined"
               },
-              "default": "null",
               "description": "Optional end date of an event that spans a period, in the format of `date` and not before it (not checked),\nsuch as `date=\"1914-07-28\" enddate=\"1918-11-11\"`. The timeline and the quiz slot show the range.",
               "attribute": "enddate",
               "reflects": true
@@ -202,20 +200,24 @@
             {
               "name": "date",
               "type": {
-                "text": "TimelineDate | null"
+                "text": "TimelineDate | null | undefined"
               },
-              "default": "null",
               "description": "Start date (required): ISO 8601 `YYYY`, `YYYY-MM` or `YYYY-MM-DD` with at least four year digits (`0476`, not\n`476`) and two-digit months and days (`1969-7-20` is read as the year 1969 alone), shown at the precision written\nin the timeline and on the quiz slot. Years BCE are astronomical, n BCE is\n`-(n-1)`, and are shown with an era: `0000` is 1 BC, `-0043-03-15` is 15 March 44 BC. An impossible date such as\n`1969-02-30` counts as no date. The widget obfuscates the value as `$…` on load.",
               "fieldName": "date"
             },
             {
               "name": "enddate",
               "type": {
-                "text": "TimelineDate | null"
+                "text": "TimelineDate | null | undefined"
               },
-              "default": "null",
               "description": "Optional end date of an event that spans a period, in the format of `date` and not before it (not checked),\nsuch as `date=\"1914-07-28\" enddate=\"1918-11-11\"`. The timeline and the quiz slot show the range.",
               "fieldName": "endDate"
+            }
+          ],
+          "mixins": [
+            {
+              "name": "withStatePreservingMoves",
+              "package": "@webwriter/lit"
             }
           ],
           "superclass": {
@@ -289,30 +291,17 @@
             {
               "kind": "field",
               "name": "options",
-              "type": {
-                "text": "object"
-              },
-              "static": true,
-              "default": "{ panels: { type: \"select\" as const, label: (widget: { msg: MsgFn }) => widget.msg(\"Visible panels\"), options: [ { value: \"timeline+quiz\", label: (widget: { msg: MsgFn }) => widget.msg(\"Timeline and Quiz\") }, { value: \"timeline\", label: (widget: { msg: MsgFn }) => widget.msg(\"Timeline only\") }, { value: \"quiz\", label: (widget: { msg: MsgFn }) => widget.msg(\"Quiz only\") }, ], }, }"
+              "readonly": true
             },
             {
               "kind": "field",
-              "name": "convertFrom",
+              "name": "conversions",
               "type": {
                 "text": "object"
               },
               "static": true,
-              "default": "{ ol: \"fromElement\", ul: \"fromElement\", dl: \"fromElement\", details: \"fromElement\", \".csv\": \"importCsv\", \"text/csv\": \"importCsv\", }",
-              "description": "DOM and file conversions. The README describes the formats."
-            },
-            {
-              "kind": "field",
-              "name": "convertTo",
-              "type": {
-                "text": "object"
-              },
-              "static": true,
-              "default": "{ details: \"toDetails\", \"text/csv\": \"exportCsv\", }"
+              "default": "{ ol: { from: \"fromElement\" }, ul: { from: \"fromElement\" }, dl: { from: \"fromElement\" }, details: { from: \"fromElement\", to: \"toDetails\" }, }",
+              "description": "HTML conversions. The README describes the formats."
             },
             {
               "kind": "field",
@@ -371,9 +360,9 @@
               "name": "importCsv",
               "parameters": [
                 {
-                  "name": "file",
+                  "name": "[file]",
                   "type": {
-                    "text": "File"
+                    "text": "File[]"
                   }
                 }
               ],

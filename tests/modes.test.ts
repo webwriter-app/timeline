@@ -19,6 +19,15 @@ describe("<webwriter-timeline> modes and languages", function () {
   this.timeout(30000)
   let timeline: any, root: ShadowRoot
 
+  it("names the portrait and all embedded resources in the history example", function () {
+    const template = document.createElement("template")
+    template.innerHTML = womenSnippet
+    assert.isNotEmpty(template.content.querySelector("img")?.alt)
+    const frames = Array.from(template.content.querySelectorAll("iframe"))
+    assert.lengthOf(frames, 5)
+    assert.isTrue(frames.every(frame => !!frame.title.trim()))
+  })
+
   const addEvent = () => root.querySelector("timeline-container")?.shadowRoot!.querySelector<HTMLElement>(".add-event")
   const eventEl = () => timeline.querySelector("webwriter-timeline-event[date]")
   const dateInputs = (): any[] => [...(eventEl().shadowRoot as ShadowRoot).querySelectorAll("date-input")]
@@ -50,6 +59,7 @@ describe("<webwriter-timeline> modes and languages", function () {
         const input = event.shadowRoot.querySelector("date-input").shadowRoot.activeElement as HTMLInputElement
         assert.isFalse(input.disabled)
         assert.equal(input.selectionStart, 0)
+        assert.isTrue(input.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", isComposing: true, bubbles: true, composed: true, cancelable: true })))
         assert.equal(input.selectionEnd, 0)
         assert.strictEqual(document.activeElement, event)
       }
@@ -211,11 +221,32 @@ describe("<webwriter-timeline> modes and languages", function () {
       edge.focus()
       edge.click()
       assert.strictEqual(event.shadowRoot.activeElement, edge)
-      assert.equal(getComputedStyle(edge).outlineStyle, "none")
+      assert.equal(getComputedStyle(edge).outlineStyle, edge.matches(":focus-visible") ? "solid" : "none")
       assert.equal(getComputedStyle(dateInputs()[1]).opacity, "1")
       assert.equal(event.innerHTML, original)
       edge.blur()
       document.getSelection()!.removeAllRanges()
+    })
+
+    it("retains the focused event when a changed date moves it", async function () {
+      const event = eventEl()
+      const originalDate = event.date
+      const edge = event.shadowRoot.querySelector("button.event-selector")
+      const changeDate = async (value: typeof originalDate) => {
+        event.date = value
+        await event.updateComplete
+        event.dispatchEvent(new CustomEvent("date-changed", { bubbles: true, composed: true }))
+        await settle()
+      }
+      edge.focus()
+      try {
+        await changeDate(timeline.lastElementChild.date.clone())
+        assert.strictEqual(timeline.lastElementChild, event)
+        assert.strictEqual(event.shadowRoot.activeElement, edge)
+      } finally {
+        await changeDate(originalDate)
+        edge.blur()
+      }
     })
 
     it("gives the edge a pointer target covering the event's content height", function () {
@@ -239,7 +270,9 @@ describe("<webwriter-timeline> modes and languages", function () {
         controls.style.cssText = "inline-size: 800px; font-size: 20px; line-height: 1.5"
         const gap = parseFloat(getComputedStyle(controls).columnGap)
         const textWidth = text.getBoundingClientRect().width
-        controls.style.inlineSize = `${fields.getBoundingClientRect().width + gap + textWidth * 0.6}px`
+        // A narrow fallback font can put 60% of the label below the 6em hide threshold.
+        const wrapWidth = Math.max(textWidth * 0.6, parseFloat(getComputedStyle(hint).fontSize) * 6 + 1)
+        controls.style.inlineSize = `${fields.getBoundingClientRect().width + gap + wrapWidth}px`
         const height = controls.getBoundingClientRect().height
         const lineHeight = parseFloat(getComputedStyle(text).lineHeight)
         assert.closeTo(text.getBoundingClientRect().height, lineHeight * 2, 1)
@@ -314,7 +347,7 @@ describe("<webwriter-timeline> modes and languages", function () {
         const dash = event.shadowRoot.querySelector(".date-fields > .show-on-focus")
         assert.isFalse(dot.hasAttribute("data-selected"))
         assert.equal(getComputedStyle(dateInputs()[1]).opacity, "0")
-        event.selectionStates.add(state)
+        event.editorStates.add(state)
         try {
           assert.isTrue(event.matches(`:state(${state})`))
           assert.equal(getComputedStyle(edge).backgroundColor, "rgba(0, 90, 158, 0.08)")
@@ -324,7 +357,7 @@ describe("<webwriter-timeline> modes and languages", function () {
           assert.isFalse(dot.hasAttribute("data-selected"))
           assert.equal(event.outerHTML, html)
         }
-        finally { event.selectionStates.delete(state) }
+        finally { event.editorStates.delete(state) }
         assert.equal(getComputedStyle(dateInputs()[1]).opacity, "0")
         assert.equal(getComputedStyle(edge).backgroundColor, "rgba(0, 0, 0, 0)")
       })

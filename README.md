@@ -1,6 +1,6 @@
 <!-- webwriter:metadata:start -->
-# Timeline (`@webwriter/timeline@3.2.0`)
-[License: MIT](LICENSE) · Version 3.2.0 · `npm install @webwriter/timeline`
+# Timeline (`@webwriter/timeline@3.3.0`)
+[License: MIT](LICENSE) · Version 3.3.0 · `npm install @webwriter/timeline`
 
 Create and explore timelines, then test what you know.
 <!-- webwriter:metadata:end -->
@@ -83,12 +83,12 @@ cards are right, then may try again.
 **Methods:**
 - `fromElement(fragment)`: Takes over the events of a copied list, description list or `details` elements.
 - `toDetails()`: The events as `details` elements, or `null` when there are none.
-- `importCsv(file)`: Reads the whole file first. The returned function replaces all events.
+- `importCsv([file])`: Reads the whole file first. The returned function replaces all events.
 - `exportCsv()`: The events as the file `timeline.csv` (columns `date`, `end_date`, `title`, `details`), or `null` when there are none.
 
 **Other methods:** `focus(options)`
 
-**Editing config:** `resize: inline` · `content: webwriter-timeline-event*` · `uninsertable: true` · `label: Timeline` · `importFormats: .csv, text/csv` · `exportFormats: text/csv`
+**Editing config:** `resize: inline` · `content: webwriter-timeline-event*` · `uninsertable: true` · `label: Timeline`
 
 ## `WebwriterTimelineEvent` (`<webwriter-timeline-event>`)
 
@@ -99,11 +99,11 @@ from readers and left out of the quiz.
 
 | Name (Attribute Name) | Type | Description | Default |
 | :-- | :-- | :-- | :-- |
-| `date` | `TimelineDate \| null` | Start date (required): ISO 8601 `YYYY`, `YYYY-MM` or `YYYY-MM-DD` with at least four year digits (`0476`, not `476`) and two-digit months and days (`1969-7-20` is read as the year 1969 alone), shown at the precision written in the timeline and on the quiz slot. Years BCE are astronomical, n BCE is `-(n-1)`, and are shown with an era: `0000` is 1 BC, `-0043-03-15` is 15 March 44 BC. An impossible date such as `1969-02-30` counts as no date. The widget obfuscates the value as `$…` on load. | `null` |
-| `enddate` | `TimelineDate \| null` | Optional end date of an event that spans a period, in the format of `date` and not before it (not checked), such as `date="1914-07-28" enddate="1918-11-11"`. The timeline and the quiz slot show the range. | `null` |
+| `date` | `TimelineDate \| null \| undefined` | Start date (required): ISO 8601 `YYYY`, `YYYY-MM` or `YYYY-MM-DD` with at least four year digits (`0476`, not `476`) and two-digit months and days (`1969-7-20` is read as the year 1969 alone), shown at the precision written in the timeline and on the quiz slot. Years BCE are astronomical, n BCE is `-(n-1)`, and are shown with an era: `0000` is 1 BC, `-0043-03-15` is 15 March 44 BC. An impossible date such as `1969-02-30` counts as no date. The widget obfuscates the value as `$…` on load. | - |
+| `enddate` | `TimelineDate \| null \| undefined` | Optional end date of an event that spans a period, in the format of `date` and not before it (not checked), such as `date="1914-07-28" enddate="1918-11-11"`. The timeline and the quiz slot show the range. | - |
 
 **Properties:**
-- `selectionStates`: Native selection states maintained by WebWriter, separate from authored HTML.
+- `editorStates`: Native editor states for this event. These stay out of authored HTML.
 - `isIncomplete`: `true` when the event has no valid date or no single non-empty title; readers do not see such an event.
 
 **Slots:**
@@ -140,13 +140,13 @@ Markup from the package's snippets: the most complete example of each widget var
         <h2 slot="title">Ada Lovelace</h2>
             <p>
                 Women&nbsp;have been programming since before it was a thing. Take
-                <a href="https://en.wikipedia.org/wiki/Ada_Lovelace">Ada Lovelace</a>: Daughter of Lord Byron, she's
+                <a style="color:inherit;text-decoration:underline" href="https://en.wikipedia.org/wiki/Ada_Lovelace">Ada Lovelace</a>: Daughter of Lord Byron, she's
                 often credited as the first computer programmer. Her work on
-                <a href="https://en.wikipedia.org/wiki/Analytical_Engine">Charles Babbage's Analytical Engine</a>
+                <a style="color:inherit;text-decoration:underline" href="https://en.wikipedia.org/wiki/Analytical_Engine">Charles Babbage's Analytical Engine</a>
                 contains notes of the first machine-implemented algorithm.
             </p>
             <picture style="width: 300px; display: block">
-                <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/a/a4/Ada_Lovelace_portrait.jpg/960px-Ada_Lovelace_portrait.jpg">
+                <img alt="Portrait of Ada Lovelace" src="https://upload.wikimedia.org/wikipedia/commons/thumb/a/a4/Ada_Lovelace_portrait.jpg/960px-Ada_Lovelace_portrait.jpg">
             </picture>
     </webwriter-timeline-event>
     <webwriter-timeline-event date="1943-06-05">
@@ -165,7 +165,7 @@ Markup from the package's snippets: the most complete example of each widget var
                 Despite their groundbreaking work, the Army never released the names of the women who worked on the
                 ENIAC, and they were largely forgotten until Kathy Kleiman discovered their story in 1985.
             </p>
-            <iframe src="https://www.youtube.com/embed/aPweFhhXFvY"></iframe>
+            <iframe title="The women who programmed ENIAC" loading="lazy" src="https://www.youtube.com/embed/aPweFhhXFvY"></iframe>
     </webwriter-timeline-event>
     <webwriter-timeline-event date="1948-03-14">
         <h2 slot="title">Edith Clarke: Bucking The Trend</h2>
@@ -182,7 +182,7 @@ Markup from the package's snippets: the most complete example of each widget var
                 would become recursion theory. She published her paper "Recursive Functions" in 1951, but it wasn't
                 until the mid-50's that she began to apply her work to the realm of computers.
             </p>
-            <iframe src="https://en.wikipedia.org/wiki/Reduction_(recursion_theory)"></iframe>
+            <iframe title="Reduction in recursion theory on Wikipedia" loading="lazy" src="https://en.wikipedia.org/wiki/Reduction_(recursion_theory)"></iframe>
     </webwriter-timeline-event>
     <webwriter-timeline-event date="1952">
         <h2 slot="title">Grace Hopper Invents The Compiler</h2>
@@ -201,7 +201,7 @@ Markup from the package's snippets: the most complete example of each widget var
                 aeronautics and space during her career. In 1956, she worked with NASA and IBM on Project Mercury, the
                 first manned space flight. She worked with NASA again a few years later on the Apollo Project.
             </p>
-            <iframe src="https://www.youtube.com/embed/NMXj-49xu2Q"></iframe>
+            <iframe title="Women in space exploration" loading="lazy" src="https://www.youtube.com/embed/NMXj-49xu2Q"></iframe>
     </webwriter-timeline-event>
     <webwriter-timeline-event date="1958">
         <h2 slot="title">The First PHD in Computer Science</h2>
@@ -219,7 +219,7 @@ Markup from the package's snippets: the most complete example of each widget var
                 and information retrieval. In 1972, she introduced the concept of inverse document frequency, which most
                 search engines still rely on.
             </p>
-            <iframe src="https://www.youtube.com/embed/4-DyVzj-f3c"></iframe>
+            <iframe title="Karen Spärck Jones and information retrieval" loading="lazy" src="https://www.youtube.com/embed/4-DyVzj-f3c"></iframe>
     </webwriter-timeline-event>
     <webwriter-timeline-event date="1985">
         <h2 slot="title">"The Mother of the Internet"</h2>
@@ -227,7 +227,7 @@ Markup from the package's snippets: the most complete example of each widget var
                 Often called "the Mother of the Internet," Radia Perlman's work on spanning tree protocol enabled the
                 development of modern networking. She holds more than 100 patents, which is what mothers do best.
             </p>
-            <iframe src="https://www.youtube.com/embed/I7FYG-XVgk4"></iframe>
+            <iframe title="Radia Perlman and computer networks" loading="lazy" src="https://www.youtube.com/embed/I7FYG-XVgk4"></iframe>
     </webwriter-timeline-event>
 </webwriter-timeline>
 ```
@@ -287,10 +287,10 @@ Markup from the package's snippets: the most complete example of each widget var
                 The Paris 1900 Olympic Games saw women compete for the first time. The first female Olympic champion was
                 Charlotte Cooper, a British tennis player who won Wimbledon five times. Out of a total of 997 athletes,
                 22 were women, competing in just five sports:
-                <a href="https://www.paris2024.org/en/sport/tennis/">tennis</a>,
-                <a href="https://www.paris2024.org/en/sport/sailing/">sailing</a>, croquet,
-                <a href="https://www.olympics.com/en/news/the-history-of-the-olympic-games">equestrian events</a> and
-                <a href="https://www.paris2024.org/en/sport/golf/">golf</a>.
+                <a style="color:inherit;text-decoration:underline" href="https://www.paris2024.org/en/sport/tennis/">tennis</a>,
+                <a style="color:inherit;text-decoration:underline" href="https://www.paris2024.org/en/sport/sailing/">sailing</a>, croquet,
+                <a style="color:inherit;text-decoration:underline" href="https://www.olympics.com/en/news/the-history-of-the-olympic-games">equestrian events</a> and
+                <a style="color:inherit;text-decoration:underline" href="https://www.paris2024.org/en/sport/golf/">golf</a>.
             </p>
     </webwriter-timeline-event>
     <webwriter-timeline-event date="1904">
@@ -323,4 +323,4 @@ Examples and templates that WebWriter inserts as they are: Timeline (`@webwriter
 <!-- webwriter:reference:end -->
 
 ---
-*Generated with @webwriter/build@1.16.0*
+*Generated with @webwriter/build@2.0.0*
